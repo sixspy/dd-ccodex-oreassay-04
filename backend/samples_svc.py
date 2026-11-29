@@ -29,8 +29,13 @@ def list_samples(
 ):
     with connect() as conn:
         q = (
-            "SELECT s.*, l.code lot_code FROM sample_seals s "
-            "JOIN ore_lots l ON l.id=s.lot_id WHERE 1=1"
+            "SELECT s.*, l.code lot_code, r.code reject_code, r.status reject_status, "
+            "r.voided_cert_id voided_cert_id, g.code voided_cert_code "
+            "FROM sample_seals s "
+            "JOIN ore_lots l ON l.id=s.lot_id "
+            "LEFT JOIN reject_reasays r ON r.sample_id=s.id "
+            "LEFT JOIN grade_certs g ON g.id=r.voided_cert_id "
+            "WHERE 1=1"
         )
         args: list = []
         if lot_id:
@@ -47,8 +52,13 @@ def list_samples(
 def get_sample(sample_id: int, user=Depends(current_user)):
     with connect() as conn:
         row = conn.execute(
-            "SELECT s.*, l.code lot_code FROM sample_seals s "
-            "JOIN ore_lots l ON l.id=s.lot_id WHERE s.id=?",
+            "SELECT s.*, l.code lot_code, r.code reject_code, r.status reject_status, "
+            "r.voided_cert_id voided_cert_id, g.code voided_cert_code "
+            "FROM sample_seals s "
+            "JOIN ore_lots l ON l.id=s.lot_id "
+            "LEFT JOIN reject_reasays r ON r.sample_id=s.id "
+            "LEFT JOIN grade_certs g ON g.id=r.voided_cert_id "
+            "WHERE s.id=?",
             (sample_id,),
         ).fetchone()
         if not row:
@@ -76,11 +86,13 @@ def register_sample(body: SampleBody, user=Depends(require_roles("assayer", "adm
 
 @router.post("/{sample_id}/seal")
 def seal_sample(sample_id: int, user=Depends(require_roles("assayer", "admin"))):
-    """draft→sealed 设置 sealed_at；矿批须为开放态。"""
+    """draft→sealed 设置 sealed_at；退样样本须复检签章升正后方可再封。"""
     with connect() as conn:
         row = conn.execute("SELECT * FROM sample_seals WHERE id=?", (sample_id,)).fetchone()
         if not row:
             raise HTTPException(404, "矿样不存在")
+        if row["status"] == "rejected":
+            raise HTTPException(409, "样品已退样复检，原正式证须待复检签章升正")
         if row["status"] != "draft":
             raise HTTPException(409, "仅草稿样可封样")
         require_lot_open(conn, row["lot_id"])

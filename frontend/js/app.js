@@ -110,7 +110,7 @@ createApp({
   <div v-if="!user" class="login-shell">
     <div class="login-card ore-card">
       <h1 class="brand-mark">矿样化验封批台</h1>
-      <p class="brand-sub">oreassay · 矿业资源化验交割</p>
+      <p class="brand-sub">oreassay · 矿批品位交割</p>
       <div class="msg err" v-if="err">{{ err }}</div>
       <div class="field"><label>用户</label><input v-model="loginForm.username" autocomplete="username" /></div>
       <div class="field"><label>密码</label><input type="password" v-model="loginForm.password" autocomplete="current-password" /></div>
@@ -132,7 +132,7 @@ createApp({
     <main class="main">
       <div class="topbar">
         <h1>{{ title }}</h1>
-        <div class="userbox">其它垂类行业 · 矿业资源化验交割</div>
+        <div class="userbox">其它垂类行业 · 矿批品位交割</div>
       </div>
       <component :is="page" :refresh-key="refreshKey" />
     </main>

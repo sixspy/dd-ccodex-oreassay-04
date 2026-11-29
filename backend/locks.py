@@ -49,6 +49,16 @@ def try_acquire(conn, resource_key: str, holder: str, reason: str = "") -> bool:
     return True
 
 
+def record_denied(conn, resource_key: str, holder: str, reason: str = "") -> None:
+    """争用败者留痕：占位键拒绝记录，供锁表追溯。"""
+    code = f"LKD-{int(time.time() * 1000) % 10_000_000:07d}-{os.urandom(2).hex()}"
+    conn.execute(
+        "INSERT INTO lock_events(code,resource_key,holder,action,reason,created_at) "
+        "VALUES(?,?,?,?,?,?)",
+        (code, resource_key, holder, "deny", reason, time.time()),
+    )
+
+
 def release(conn, resource_key: str, holder: str | None = None) -> None:
     cur = _holder(conn, resource_key)
     if not cur:

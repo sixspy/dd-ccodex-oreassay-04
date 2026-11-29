@@ -49,6 +49,7 @@ window.OAApi = (function () {
     postSettle: (body) => req("/api/settle/post", { method: "POST", body: JSON.stringify(body) }),
     rejects: () => req("/api/rejects"),
     openReject: (body) => req("/api/rejects", { method: "POST", body: JSON.stringify(body) }),
+    rejectDossier: (code) => req(`/api/history/reject-dossier/${encodeURIComponent(code)}`),
     ship: () => req("/api/ship"),
     releaseShip: (body) => req("/api/ship/release", { method: "POST", body: JSON.stringify(body) }),
     labs: () => req("/api/labs"),

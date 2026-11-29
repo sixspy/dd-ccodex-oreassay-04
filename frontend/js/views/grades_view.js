@@ -35,10 +35,11 @@ window.OAGrades = {
     <p class="hint" v-if="loading">加载中…</p>
     <div class="table-wrap" v-else>
       <table class="data-table">
-        <thead><tr><th>code</th><th>sample_code</th><th>cert_kind</th><th>cu_grade</th><th>status</th></tr></thead>
+        <thead><tr><th>证号</th><th>样号</th><th>类型</th><th>Cu%</th><th>状态</th><th>作废复检号</th></tr></thead>
         <tbody>
           <tr v-for="row in filtered" :key="row.id" :class="rowClass(row)">
             <td>{{ row.code }}</td><td>{{ row.sample_code }}</td><td>{{ row.cert_kind }}</td><td>{{ row.cu_grade }}</td><td>{{ row.status }}</td>
+            <td>{{ row.voided_by_reject || '—' }}</td>
           </tr>
         </tbody>
       </table>
@@ -47,8 +48,8 @@ window.OAGrades = {
     </div>
     <section class="panel help">
       <h3>业务提示</h3>
+      <p>正式品位证一经退样复检作废即标 voided，原行保留不删，作废栏写复检号与原证号。</p>
       <p>矿批取样后须先封样冻结，才能出具正式品位证并回写交割吨位。</p>
-      <p>扣湿锁定后方可交割；交割回写后方可发运放行。</p>
     </section>
   </div>`
 };

@@ -40,7 +40,7 @@ def test_health(client):
     body = r.json()
     assert body["ok"] is True
     assert body["domain"] == "其它垂类行业"
-    assert "化验" in body["sub_direction"]
+    assert body["sub_direction"] == "矿批品位交割"
     assert body["mines"] >= 1
 
 

@@ -17,6 +17,7 @@ window.OAHistory = {
     <div class="tabs" v-if="timeline">
       <button type="button" :class="{'active': tab==='changes'}" @click="tab='changes'">字段变更</button>
       <button type="button" :class="{'active': tab==='audits'}" @click="tab='audits'">审计动作</button>
+      <button type="button" :class="{'active': tab==='pairs'}" @click="tab='pairs'">退样证废对照</button>
     </div>
     <table class="data-table" v-show="timeline && tab==='changes'">
       <thead><tr><th>实体</th><th>字段</th><th>旧值</th><th>新值</th><th>操作者</th><th>时间</th></tr></thead>
@@ -43,5 +44,15 @@ window.OAHistory = {
         </tr>
       </tbody>
     </table>
+    <table class="data-table" v-show="timeline && tab==='pairs'">
+      <thead><tr><th>复检号</th><th>样号</th><th>原正式证</th><th>证状态</th><th>立项时间</th></tr></thead>
+      <tbody>
+        <tr v-for="row in (timeline && timeline.void_pairs) || []" :key="'p'+row.reject_code" class="row-bad">
+          <td>{{ row.reject_code }}</td><td>{{ row.sample_code }}</td><td>{{ row.cert_code }}</td>
+          <td>{{ row.cert_status }}</td><td>{{ fmtTs(row.opened_at) }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="foot" v-if="timeline && tab==='pairs' && !(timeline.void_pairs || []).length">暂无退样证废对照。</p>
   </div>`
 };

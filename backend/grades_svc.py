@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list, record_change
-from policies import count_official_certs, require_sample_sealed
+from policies import count_official_certs
 
 router = APIRouter(prefix="/api/grades", tags=["grades"])
 
@@ -26,14 +26,24 @@ class GradeBody(BaseModel):
 
 
 @router.get("")
-def list_grades(user=Depends(current_user)):
+def list_grades(user=Depends(current_user), sample_id: int | None = None, status: str | None = None):
     with connect() as conn:
-        return rows_to_list(
-            conn.execute(
-                "SELECT g.*, s.code sample_code FROM grade_certs g "
-                "JOIN sample_seals s ON s.id=g.sample_id ORDER BY g.id DESC"
-            ).fetchall()
+        q = (
+            "SELECT g.*, s.code sample_code, r.code voided_by_reject, r.reason voided_reason "
+            "FROM grade_certs g "
+            "JOIN sample_seals s ON s.id=g.sample_id "
+            "LEFT JOIN reject_reasays r ON r.voided_cert_id=g.id "
+            "WHERE 1=1"
         )
+        args: list = []
+        if sample_id:
+            q += " AND g.sample_id=?"
+            args.append(sample_id)
+        if status:
+            q += " AND g.status=?"
+            args.append(status)
+        q += " ORDER BY g.id DESC"
+        return rows_to_list(conn.execute(q, args).fetchall())
 
 
 @router.get("/{cert_id}")
@@ -47,7 +57,7 @@ def get_grade(cert_id: int, user=Depends(current_user)):
 
 @router.post("/official")
 def issue_grade_cert(body: GradeBody, user=Depends(require_roles("assayer", "admin"))):
-    """未封样则正式品位证行数不得增加。"""
+    """未封样则正式品位证行数不得增加；退样未复检升正前亦不得新开正式证。"""
     with connect() as conn:
         sample = conn.execute("SELECT * FROM sample_seals WHERE id=?", (body.sample_id,)).fetchone()
         if not sample:
@@ -59,6 +69,11 @@ def issue_grade_cert(body: GradeBody, user=Depends(require_roles("assayer", "adm
                 conn.rollback()
                 raise HTTPException(500, "正式证计数异常")
             raise HTTPException(409, "须先封样冻结方可出具正式品位证")
+        if conn.execute(
+            "SELECT id FROM reject_reasays WHERE sample_id=? AND status='open'",
+            (body.sample_id,),
+        ).fetchone():
+            raise HTTPException(409, "退样复检未签章升正，不得重开正式品位证")
         assay = conn.execute("SELECT * FROM assay_runs WHERE id=?", (body.assay_run_id,)).fetchone()
         if not assay or assay["sample_id"] != body.sample_id:
             raise HTTPException(404, "化验单与样品不匹配")
